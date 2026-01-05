@@ -5,3 +5,10 @@ transformers
 gradio
 dashscope
 openai==1.2.0
+requests
+jsonlines
+tqdm
+prettytable
+fuzzywuzzy
+python-Levenshtein
+xlrd

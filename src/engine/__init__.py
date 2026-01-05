@@ -7,6 +7,7 @@ from .wenxin import WenXinEngine
 from .qwen import QwenEngine
 from .huatuogpt import HuatuoGPTEngine
 from .hf import HFEngine
+from .ollama import OllamaEngine
 
 
 __all__ = [
@@ -17,5 +18,6 @@ __all__ = [
     "WenXinEngine",
     "QwenEngine",
     "HuatuoGPTEngine",
-    "HFEngine"
+    "HFEngine",
+    "OllamaEngine"
 ]

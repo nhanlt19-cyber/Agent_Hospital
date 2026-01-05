@@ -538,3 +538,41 @@ class HFDoctor(Doctor):
         self.memorize(("user", content), patient_id)
         self.memorize(("assistant", responese), patient_id)
         return responese
+
+
+@register_class(alias="Agent.Doctor.Ollama")
+class OllamaDoctor(Doctor):
+    def __init__(self, args=None, doctor_info=None, name="A"):
+        engine = registry.get_class("Engine.Ollama")(
+            ollama_api_base=args.doctor_ollama_api_base, 
+            ollama_model_name=args.doctor_ollama_model_name, 
+            temperature=args.doctor_temperature, 
+            max_tokens=args.doctor_max_tokens,
+            top_p=args.doctor_top_p
+        )
+        super(OllamaDoctor, self).__init__(engine, doctor_info, name=name)
+
+    @staticmethod
+    def add_parser_args(parser):
+        parser.add_argument('--doctor_ollama_api_base', type=str, help='API base URL for Ollama (default: http://10.0.12.81:11434)')
+        parser.add_argument('--doctor_ollama_model_name', type=str, help='Model name for Ollama (default: llama3.1:latest)')
+        parser.add_argument('--doctor_temperature', type=float, default=0.0, help='temperature')
+        parser.add_argument('--doctor_max_tokens', type=int, default=2048, help='max tokens')
+        parser.add_argument('--doctor_top_p', type=float, default=1, help='top p')
+
+    def get_response(self, messages):
+        response = self.engine.get_response(messages)
+        return response
+
+    def speak(self, content, patient_id, save_to_memory=True):
+        memories = self.memories[patient_id]
+
+        messages = [{"role": memory[0], "content": memory[1]} for memory in memories]
+        messages.append({"role": "user", "content": content})
+
+        response = self.get_response(messages)
+
+        self.memorize(("user", content), patient_id)
+        self.memorize(("assistant", response), patient_id)
+
+        return response

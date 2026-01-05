@@ -43,6 +43,42 @@ class Host(Agent):
 
     def speak(self, content):
         system_message = self.system_message
+
+
+@register_class(alias="Agent.Host.Ollama")
+class OllamaHost(Agent):
+    def __init__(self, args, host_info=None):
+        engine = registry.get_class("Engine.Ollama")(
+            ollama_api_base=args.host_ollama_api_base, 
+            ollama_model_name=args.host_ollama_model_name, 
+            temperature=args.host_temperature, 
+            max_tokens=args.host_max_tokens,
+            top_p=args.host_top_p
+        )
+
+        if host_info is None:
+            self.system_message = \
+                "你是医院的数据库管理员，负责收集、汇总和整理病人的病史和检查数据。\n"
+        else: self.system_message = host_info
+
+        super(OllamaHost, self).__init__(engine)
+
+    @staticmethod
+    def add_parser_args(parser):
+        parser.add_argument('--host_ollama_api_base', type=str, help='API base URL for Ollama (default: http://10.0.12.81:11434)')
+        parser.add_argument('--host_ollama_model_name', type=str, help='Model name for Ollama (default: llama3.1:latest)')
+        parser.add_argument('--host_temperature', type=float, default=0.0, help='temperature')
+        parser.add_argument('--host_max_tokens', type=int, default=2048, help='max tokens')
+        parser.add_argument('--host_top_p', type=float, default=1, help='top p')
+
+    def memorize(self, message):
+        self.memories.append(message)
+
+    def forget(self):
+        self.memories = [("system", self.system_message)]
+
+    def speak(self, content):
+        system_message = self.system_message
         
         messages = [{"role": "system", "content": system_message},
                     {"role": "user", "content": "您好，我需要做基因组测序，能否告诉我这些检查结果？"},

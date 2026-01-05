@@ -111,8 +111,8 @@ with gr.Blocks() as demo:
     # 添加图片和文字说明
 
 
-# 启动Gradio应用
-demo.launch(enable_queue=True)
+# 启动Gradio应用 - 允许外部IP truy cập
+demo.launch(server_name='0.0.0.0', server_port=7860, enable_queue=True)
 
 
 

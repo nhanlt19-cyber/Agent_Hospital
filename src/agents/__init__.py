@@ -7,11 +7,12 @@ from .doctor import (
     WenXinDoctor, 
     QwenDoctor, 
     HuatuoGPTDoctor,
-    HFDoctor
+    HFDoctor,
+    OllamaDoctor
 )
-from .patient import Patient
-from .reporter import Reporter, ReporterV2
-from .host import Host
+from .patient import Patient, OllamaPatient
+from .reporter import Reporter, ReporterV2, OllamaReporter
+from .host import Host, OllamaHost
 
 
 __all__ = [
@@ -24,8 +25,12 @@ __all__ = [
     "QwenDoctor",
     "huaTuoGPTDoctor",
     "HFDoctor",
+    "OllamaDoctor",
     "Patient",
+    "OllamaPatient",
     "Reporter",
     "ReporterV2",
+    "OllamaReporter",
     "Host",
+    "OllamaHost",
 ]   

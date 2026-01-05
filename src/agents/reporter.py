@@ -187,3 +187,58 @@ class ReporterV2(Agent):
         # else:
         #     raise Exception("Response of ReporterAgent must start with '#检查项目#', but current repsonse is: {}".format(response))
         # return response
+
+
+@register_class(alias="Agent.Reporter.Ollama")
+class OllamaReporter(Agent):
+    def __init__(self, args, reporter_info=None):
+        engine = registry.get_class("Engine.Ollama")(
+            ollama_api_base=args.reporter_ollama_api_base, 
+            ollama_model_name=args.reporter_ollama_model_name, 
+            temperature=args.reporter_temperature, 
+            max_tokens=args.reporter_max_tokens,
+            top_p=args.reporter_top_p
+        )
+
+        self.edit_query = True
+        if reporter_info is None:
+            self.system_message = \
+                "你是医院的数据库管理员，负责收集、汇总和整理病人的病史和检查数据。\n"
+        else: self.system_message = reporter_info
+        
+        super(OllamaReporter, self).__init__(engine)
+
+    @staticmethod
+    def add_parser_args(parser):
+        parser.add_argument('--reporter_ollama_api_base', type=str, help='API base URL for Ollama (default: http://10.0.12.81:11434)')
+        parser.add_argument('--reporter_ollama_model_name', type=str, help='Model name for Ollama (default: llama3.1:latest)')
+        parser.add_argument('--reporter_temperature', type=float, default=0.0, help='temperature')
+        parser.add_argument('--reporter_max_tokens', type=int, default=2048, help='max tokens')
+        parser.add_argument('--reporter_top_p', type=float, default=1, help='top p')
+
+    def speak(self, medical_records, content, save_to_memory=False):
+        system_message = self.system_message + '\n\n' + \
+            "这是你收到的病人的检查结果。\n" + \
+            f"#查体#\n{medical_records['查体'].strip()}\n" + \
+            f"#辅助检查#\n{medical_records['辅助检查'].strip()}\n\n" + \
+            "下面会有病人或者医生来查询，你要忠实地按照收到的检查结果，找到对应的项目，并按照下面的格式来回复。\n\n" + \
+            "#检查项目#\n- xxx: xxx\n- xxx: xxx\n#xx检查#\n- xxx: xxx\n- xxx: xxx\n\n" + \
+            "如果无法查询到对应的检查项目则回复：\n" + \
+            "- xxx: 无异常"
+        
+        messages = [
+            {"role": "system", "content": system_message},
+            {"role": "user", "content": "您好，我需要做基因组测序，能否告诉我这些检查结果？"},
+            {"role": "assistant", "content": "#检查项目#\n- 基因组测序"},
+            {"role": "user", "content": content}
+        ]
+        
+        responese = self.engine.get_response(messages)
+        return responese
+    
+    @staticmethod
+    def parse_content(response):
+        if "#检查项目#" not in response:
+            return False
+        response = re.findall(r"检查项目\#(.+?)\n\n", response, re.S)
+        return response.strip()
